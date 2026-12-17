@@ -9,10 +9,8 @@ build:
 	$(CC) $(CFLAGS) trie.c mk.c -o mk
 	$(CC) $(CFLAGS) bst.c kNN.c -o kNN -lm
 
-pack:
-	zip -FSr 312CA_DumitrascuFilipTeodor_Tema3.zip README.md Makefile *.c *.h
 
 clean:
 	rm -f $(TARGETS)
 
-.PHONY: pack clean
+.PHONY: clean

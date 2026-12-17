@@ -1,82 +1,85 @@
-# A Magical Keyboard
+# magical_keyboard-closest_point
 
-The program is based on working with strings that have letters stored in a trie. The efficiency of this data structure is to perform operations on words that have a common prefix because in a string the storage of common letters is not done separately. This way, autocompletion and autocorrection of words is realized.
+Two programs in C built on tree data structures:
 
-#### Contributor: Dumitrascu Filip-Teodor
+- **Magical keyboard:** a **trie** of words with autocomplete and autocorrect, like a phone keyboard.
+- **Closest point:** a **k-d tree** of points in *k* dimensions with nearest-neighbour search and
+  range queries.
 
-# Content
-1. [Trie commands](#trie-commands)
-2. [Autocomplete/correct](#autocompletecorrect)
+## Magical keyboard (`mk`)
 
+Words are stored in a trie, one letter per level, with a counter on the last letter of each word
+for how many times it was inserted. Words that share a prefix share its nodes.
 
-## Trie commands
+| Command | Effect |
+|---|---|
+| `INSERT <word>` | add a word, or increase its count |
+| `LOAD <file>` | insert every word of a file |
+| `REMOVE <word>` | delete a word; nodes still used by longer words are kept |
+| `AUTOCOMPLETE <prefix> <c>` | complete a prefix by criterion `c`: `1` first word in alphabetical order, `2` shortest word, `3` most frequent word, `0` all three |
+| `AUTOCORRECT <word> <k>` | list the words of the same length that differ from it in at most `k` letters |
+| `EXIT` | free the trie and exit |
 
-### trie_create() / trie_create_node() 
-Initializes the memory for a new trie/node struct and returns a pointer to it.
+All the searches are depth-first traversals of the subtrie under the prefix; autocorrect counts
+mismatched letters along the way and stops a branch as soon as it passes `k`.
 
-### trie_free_subtrie() / trie_free()
-Frees the memory used by a subtire/trie.
+```
+INSERT mama
+INSERT masa
+INSERT mare
+INSERT mare
+INSERT matematica
+AUTOCOMPLETE ma 0
+AUTOCORRECT mase 1
+EXIT
+```
 
-### trie_insert()
-Takes letter by letter from the input word and inserts them in the trie creating a node for each one. If the word is already inserted in the trie, increments it s counter by one.
+Output:
 
-### trie_remove()
-If the word given as input to be deleted is a prefix for anaother word, the function only sets the end_od_word counter to 0. If not, calls the trie_free_subtrie function to remove the word. 
+```
+mama        <- first in alphabetical order
+mama        <- shortest
+mare        <- most frequent (inserted twice)
+mare        <- one letter away from "mase"
+masa        <- one letter away from "mase"
+```
 
-### load_file() 
-Reads word by word from a file and inserts the word in the trie.
+## Closest point (`kNN`)
 
-## Autocomplete/correct
+Points are stored in a k-d tree: a binary search tree that compares a different coordinate at
+each level (x on the first level, y on the second, and so on).
 
-### autocorrect(), dfs_autocorrect()
-Within a limit of characters different from the word received as input the function calls a dfs to traverse all nodes and display words with up to k different letters. At each recursion it checks whether the letter matches or not and increments the count of different characters up to that point.
+| Command | Effect |
+|---|---|
+| `LOAD <file>` | read `n k`, then `n` points with `k` coordinates each |
+| `NN <coordinates>` | print the point closest to the given one (Euclidean distance) |
+| `RS <start₁> <end₁> ... <startₖ> <endₖ>` | print every point inside the given box |
+| `EXIT` | free the tree and exit |
 
-### autocomplete, dfs_lexico(), dfs_shortest(), dfs_frequent()
-If the prefix exists in the trie it can at least be a word in itself, without any other characters in the word in which it is included. Thus, the characters of the prefix are iterated. If the node exists calls a dfs function specific to the autocomplete criterion and if not it means that there is no node that can complete the criterion.
+The nearest-neighbour search goes down the side of each node that contains the target first, and
+only visits the other side when the splitting plane is closer than the best point found so far.
+The range search visits every node and prints those inside the box; pruning the subtrees that lie
+entirely outside it would be the next improvement.
 
-- lexico: Knowing that all children of a node are in lexicographic order, go through each array of children from 'a' to 'z' and at the first word found, the ok variable takes the value 1 to ignore the other iterations in the recursive calls and to exit the function 
+```
+LOAD points.in        (points: 2 3, 5 4, 9 6, 4 7, 8 1, 7 2)
+NN 9 2
+RS 3 8 1 5
+```
 
-- shortest: Goes through each subtrie of the root until the whole words are found. Their length is compared each time, the word as output being longer than the prefix but shorter than any other word.
+Output:
 
-- frequent: Goes through all the words in the trie and selects the one with the highest number of appearances.
+```
+8 1
+5 4
+8 1
+7 2
+```
 
+## Build
 
-# kNN system
-The program is based on working with point's coordinates implementing a k-dimensional system. This data structure is similar with a binary search tree. The only difference is that when comparing the value in the node to insert to the left or to the right this value on the next level, takes into account the current level and choose the specific coordinate for comparison.
-
-# Content
-1. [Bst](#bst)
-2. [Closest point](#closest-point)
-
-## Bst
-
-### bst_create() / bst_create_node() 
-Initializes the memory for a new bst/node struct and returns a pointer to it.
-
-### bst_insert_node()
-With the coordinates received as input creates a node and iterates through them to determine where it is situated (left or right) on the next level. This is how the levels are browsed and the node is inserted as a leaf in the bst.
-
-### bst_free_tree() / bst_free_subtree()
-Frees the memory used by a subtree/tree.
-
-### load_file() 
-Reads coordonate by coordonate from a file and inserts the point in the bst
-
-## Closest point
-
-### distance()
-Calculates the euclidian distance between two nodes.
-
-### closest()
-Returns he node closest to the target node.
-    
-### nn()
-Selects the subtrie which can have the nearest neighbour
-and finds a temporary nearest node to compare it's distance
-with the previous one. After all the comparisions have been made returns the nearest one.
-
-### is_outside_range()
-Checks if a node coordinates is outside a given range
-
-### rs()
-Prints all the nodes that are in the given range.
+```bash
+make build
+./mk
+./kNN
+```

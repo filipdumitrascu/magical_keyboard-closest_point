@@ -1,4 +1,4 @@
-/* Copyright 2023 < 312CA Dumitrascu Filip Teodor > */
+/* Copyright 2023 Dumitrascu Filip Teodor */
 #ifndef TRIE_H
 #define TRIE_H
 
